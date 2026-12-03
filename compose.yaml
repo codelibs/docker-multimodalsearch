@@ -87,7 +87,8 @@ services:
     volumes:
       - ./data/content:/usr/share/nginx/html:ro
     healthcheck:
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost/ || exit 1"]
+      # Any HTTP response counts: "/" answers 403 until data/content is seeded.
+      test: ["CMD-SHELL", "wget -S -O /dev/null http://localhost/ 2>&1 | grep -q 'HTTP/1'"]
       interval: 10s
       timeout: 5s
       retries: 3
