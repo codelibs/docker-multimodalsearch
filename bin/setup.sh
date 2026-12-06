@@ -42,9 +42,9 @@ FESS_IMAGE="${FESS_IMAGE:-$(env_get FESS_IMAGE)}"
 # environment and .env.
 THEME_NAME="${THEME_NAME:-mosaic}"
 FESS_THEMES_REPO="${FESS_THEMES_REPO:-https://github.com/codelibs/fess-themes.git}"
-FESS_THEMES_REF="${FESS_THEMES_REF:-main}"
+FESS_THEMES_REF="${FESS_THEMES_REF:-15.10.x}"
 THUMBNAIL_SIZE="${THUMBNAIL_SIZE:-512x512}"
-FESS_VERSION="${FESS_VERSION:-snapshot}"
+FESS_VERSION="${FESS_VERSION:-15.10.0}"
 FESS_IMAGE="${FESS_IMAGE:-ghcr.io/codelibs/fess:${FESS_VERSION}-noble}"
 
 # clip_server runs as a non-root user (docker/clip-server/Dockerfile creates the

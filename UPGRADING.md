@@ -5,13 +5,14 @@ Notes for moving an existing stack to a newer release of this repository, newest
 ## Upgrading from 15.9 to 15.10
 
 The index, the stored vectors and the scheduled jobs carry over: the jobs are already
-JavaScript, so nothing needs migrating, and no reindex is required. Verified on a stack
-upgraded from Fess 15.9.0, where all stored vectors and the document count were
-unchanged after the upgrade and a re-crawl.
+JavaScript, so nothing needs migrating, and no reindex is required. Verified with the
+15.10 development build on a stack upgraded from Fess 15.9.0, where all stored vectors
+and the document count were unchanged after the upgrade and a re-crawl.
 
-1. Update the repo and `.env` (the defaults already follow 15.10: `FESS_VERSION=snapshot`,
-   `FESS_PLUGINS=fess-webapp-multimodal:15.10.0-SNAPSHOT`, `FESS_THEMES_REF=main`).
-   If your `.env` pins 15.9, remove those pins.
+1. Update the repo, then your `.env`, which `git pull` does not change. Set
+   `FESS_VERSION=15.10.0`, `OPENSEARCH_VERSION=3.10.1`,
+   `FESS_PLUGINS=fess-webapp-multimodal:15.10.0` and `FESS_THEMES_REF=15.10.x` (and
+   `FESS_IMAGE` / `OPENSEARCH_IMAGE`, if you set them).
 2. Re-run setup (it regenerates `generate-thumbnail` from the new image and re-syncs the
    theme) and recreate the stack:
    ```sh
@@ -47,8 +48,9 @@ The index, the stored vectors and the thumbnails carry over as they are; the upg
 needs no reindex and no re-crawl. Switch the stored scripts to JavaScript once, right
 after the upgrade:
 
-1. In `.env`, set `FESS_VERSION=15.9.0` and
-   `FESS_PLUGINS=fess-webapp-multimodal:15.9.0` (and `FESS_IMAGE`, if you set it).
+1. In `.env`, set `FESS_VERSION=15.9.0`, `OPENSEARCH_VERSION=3.9.0`,
+   `FESS_PLUGINS=fess-webapp-multimodal:15.9.0` and `FESS_THEMES_REF=15.9.x` (and
+   `FESS_IMAGE`, if you set it).
 2. Re-run setup (it regenerates `generate-thumbnail` from the new image and re-syncs the
    theme) and start the stack:
    ```sh
