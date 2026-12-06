@@ -10,7 +10,7 @@ lightbox, per-result "Keyword / Visual / Blend" badges) instead of a classic res
 > **Read this first:**
 >
 > - This stack pins the `-noble` Fess image variant
->   (`ghcr.io/codelibs/fess:snapshot-noble`), not the default Alpine image. Without it,
+>   (`ghcr.io/codelibs/fess:15.10.0-noble`), not the default Alpine image. Without it,
 >   image/PDF/Office thumbnails silently fail to render and the gallery shows broken
 >   tiles. See [The `-noble` image](#the--noble-image).
 
@@ -24,7 +24,7 @@ All five services run on a single Docker Compose network, `multimodal_net`:
                             ┌─────────────────────────────┐
    browser ────────────────▶│ fess01                       │  http://localhost:8080
    (search UI, admin UI)    │ ghcr.io/codelibs/fess         │
-                            │ :snapshot-noble               │
+                            │ :15.10.0-noble                │
                             │ + fess-webapp-multimodal       │
                             │ + mosaic gallery theme         │
                             └──────┬────────────┬──────────┘
@@ -71,7 +71,7 @@ All five services run on a single Docker Compose network, `multimodal_net`:
   as `http://content/` on the internal network only, so Fess's crawler and thumbnail
   generator fetch real HTTP responses (thumbnails render properly) instead of hitting
   the `file://` dead-end.
-- **`fess01`** — Fess `snapshot-noble` (the in-development 15.10 build) with the `fess-webapp-multimodal` plugin and the
+- **`fess01`** — Fess `15.10.0-noble` with the `fess-webapp-multimodal` plugin and the
   `mosaic` theme. Combines the `default` (BM25) and `multi_modal` (CLIP) searchers via
   hybrid rank fusion — `rank.fusion.searchers` is intentionally left unset so neither
   replaces the other. `fess01` waits for `clip_server` to be **healthy** (not merely
@@ -190,16 +190,17 @@ This host-side script is safe to re-run and:
   useful for theme development, or to pick up a branch that has not been merged yet.
 - Otherwise, it shallow-clones `FESS_THEMES_REPO` (default
   `https://github.com/codelibs/fess-themes.git`) at ref `FESS_THEMES_REF` (default
-  `main`) and copies `themes/${THEME_NAME}` from there.
+  `15.10.x`) and copies `themes/${THEME_NAME}` from there.
 
 This stack needs **mosaic 2.0.0 or later**. Mosaic 1.x quotes the query whenever a
 filter is active, which on 15.8 trips the core query-syntax gate and turns every
 filtered search keyword-only.
 
-`fess-themes` `main` follows the newest Fess line: it currently ships mosaic 15.10.x
-(`minFessVersion: 15.10`). Each released Fess line also has a maintenance branch, so
-when you pin a release, set `FESS_THEMES_REF` to that branch: `15.9.x` for a Fess 15.9
-stack (mosaic 15.9.x, `minFessVersion: 15.9`). `fess-themes` has no per-version tags,
+Each released Fess line has a maintenance branch in `fess-themes`, and `main` follows
+the development line. The default, `15.10.x`, ships mosaic 15.10.x
+(`minFessVersion: 15.10`). When you pin another release, set `FESS_THEMES_REF` to its
+branch: `15.9.x` for a Fess 15.9 stack (mosaic 15.9.x, `minFessVersion: 15.9`).
+`fess-themes` has no per-version tags,
 so to pin the build this stack was released with on 15.8 (mosaic 2.0.0), check out
 `fess-themes` at commit `ce1e5ca` and point `FESS_THEMES_DIR` at that checkout.
 
@@ -294,15 +295,16 @@ docker compose down
 
 ## Installing the plugin
 
-`FESS_PLUGINS` (default `fess-webapp-multimodal:15.10.0-SNAPSHOT`) is installed by the Fess image
+`FESS_PLUGINS` (default `fess-webapp-multimodal:15.10.0`) is installed by the Fess image
 at startup from `https://maven.codelibs.org`: the release repository for a release
 version, the snapshot repository for a `-SNAPSHOT` version. Keep the plugin version in
 step with `FESS_VERSION`.
 
-**Pinning a release.** The defaults follow the development build
-(`FESS_VERSION=snapshot`, `FESS_PLUGINS=fess-webapp-multimodal:15.10.0-SNAPSHOT`).
-For a stable stack set `FESS_VERSION=15.9.0` and
-`FESS_PLUGINS=fess-webapp-multimodal:15.9.0` (and `FESS_IMAGE`, if you set it).
+**Trying the development build.** The defaults pin the release
+(`FESS_VERSION=15.10.0`, `FESS_PLUGINS=fess-webapp-multimodal:15.10.0`). To run the
+unreleased build, set `FESS_VERSION=snapshot`,
+`FESS_PLUGINS=fess-webapp-multimodal:<next version>-SNAPSHOT` and `FESS_THEMES_REF=main`
+(and `FESS_IMAGE`, if you set it).
 
 To run a locally built jar instead:
 
@@ -373,10 +375,10 @@ Fess 15.8 ships a scheduled job named **Content Chunk Vector Indexer**
 This stack pins:
 
 ```
-FESS_IMAGE=ghcr.io/codelibs/fess:snapshot-noble
+FESS_IMAGE=ghcr.io/codelibs/fess:15.10.0-noble
 ```
 
-The **default (Alpine-based) `ghcr.io/codelibs/fess:snapshot` image ships no ImageMagick,
+The **default (Alpine-based) `ghcr.io/codelibs/fess:15.10.0` image ships no ImageMagick,
 poppler, or unoconv/LibreOffice**. Without that tooling, Fess can still generate HTML
 thumbnails, but image, PDF, and Office document thumbnails silently fail to render — the
 gallery would show blank/broken tiles for most of the demo corpus. The `-noble` (Ubuntu
@@ -429,14 +431,14 @@ Keys added or changed in this version:
 
 | Key | Default | Notes |
 |---|---|---|
-| `FESS_VERSION` | `snapshot` | **New.** Feeds `ghcr.io/codelibs/fess:${FESS_VERSION}-noble`. |
+| `FESS_VERSION` | `15.10.0` | **New.** Feeds `ghcr.io/codelibs/fess:${FESS_VERSION}-noble`. |
 | `OPENSEARCH_VERSION` | `3.10.1` | **New.** Feeds `ghcr.io/codelibs/fess-opensearch:${OPENSEARCH_VERSION}`. |
 | `KNN_K` | `100` | **New.** Neighbours requested per shard (`content_chunker.search.knn.k`). |
 | `KNN_ENGINE` | `lucene` | **New.** kNN engine baked into the mapping; also checked by `init-fess-verify`. |
 | `THUMBNAIL_SIZE` | `512x512` | **New.** Rewritten into `generate-thumbnail` by `bin/setup.sh`. |
 | `CHUNK_SETUP_MAX_WAIT` | `300` | **New.** Seconds `init-fess-verify` waits for the mapping. Replaces `MAX_WAIT`. |
 | `CLIP_MIN_COSINE` | `0.12` | **Renamed** from `CLIP_MIN_SCORE` (`0.56`). Units changed — see [UPGRADING.md](UPGRADING.md#clip_min_cosine-the-units-changed). |
-| `FESS_PLUGINS` | `fess-webapp-multimodal:15.10.0-SNAPSHOT` | Was `…:15.7.x`. See [Installing the plugin](#installing-the-plugin). |
+| `FESS_PLUGINS` | `fess-webapp-multimodal:15.10.0` | Was `…:15.7.x`. See [Installing the plugin](#installing-the-plugin). |
 | `MAX_WAIT` | — | **Removed.** Superseded by `CHUNK_SETUP_MAX_WAIT`. |
 
 Unchanged and still used: `FESS_IMAGE`, `OPENSEARCH_IMAGE`, `NGINX_IMAGE`,
