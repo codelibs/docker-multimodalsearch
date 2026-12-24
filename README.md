@@ -74,8 +74,8 @@ All five services run on a single Docker Compose network, `multimodal_net`:
 - **`fess01`** — Fess `15.10.0-noble` with the `fess-webapp-multimodal` plugin and the
   `mosaic` theme. Combines the `default` (BM25) and `multi_modal` (CLIP) searchers via
   rank fusion — `rank.fusion.searchers` is intentionally left unset so neither
-  replaces the other. The fusion is performed by Fess (`rank.fusion.mode=legacy`, Fess
-  15.11 or later; see [Search mode](#search-mode)). `fess01` waits for `clip_server` to be **healthy** (not merely
+  replaces the other. The fusion is performed by OpenSearch (`rank.fusion.mode=hybrid`,
+  Fess 15.11 or later; see [Search mode](#search-mode)). `fess01` waits for `clip_server` to be **healthy** (not merely
   started), so on a cold boot it does not come up until the CLIP model has finished
   loading.
 - **`init-fess-verify`** — a one-shot Alpine container that waits for `fess01` to be
@@ -355,7 +355,7 @@ of these cases. All of them are expected behaviour, not bugs.
 |---|---|
 | **`sort=` is specified** | The kNN branch is score-ordered and cannot be re-ordered; interleaving score-ordered hits into a sorted list would make the order meaningless. Core appends `sort:<field>` to the query string, which both gates then reject. Verified: `q=red car&sort=last_modified.desc` returns `searcher: ["default"]` only. |
 | **The query contains search syntax a vector cannot carry** | A quoted phrase, an excluded word (`-word`, `NOT word`), a boosted word (`word^2`), a range or a regular expression on the text, `allintitle:` / `allinurl:`, a lone `*` or `?`, or an `OR` over a field condition such as `(cat label:x) OR dog`. Wildcard, prefix and fuzzy words (`sunse*`, `cat?`, `cat~`) and a plain `a OR b` between words are not in this list: they are embedded as typed. Verified: `"World Landmarks"` returns keyword hits only, and `sunse*` is answered by both searchers. |
-| **`start` at or past `rank.fusion.window_size` plus the `offset`** | Deep pagination. With the default window of `200`, pages that start before `200 + offset` are cut from one fused list and run the vector branch too; `offset` is the number the previous `/api/v2/search` response returned (the themes send it back), and without it the boundary is `200`. Later pages are answered by the keyword searcher alone. |
+| **`start` at or past `rank.fusion.window_size` plus the `offset`** (`legacy` mode only) | Deep pagination. With the default window of `200`, pages that start before `200 + offset` are cut from one fused list and run the vector branch too; `offset` is the number the previous `/api/v2/search` response returned (the themes send it back), and without it the boundary is `200`. Later pages are answered by the keyword searcher alone. In `hybrid` mode, a page that starts at or past `rank.fusion.pagination_depth` (default `1000`) is refused like a page past the result window. |
 | **The CLIP server is unreachable** | The search degrades to keyword-only rather than failing. Good for availability, easy to miss — check `searcher` in the response. |
 | **`RANK_FUSION_MODE=keyword`, or a Fess older than 15.11** | The CLIP searcher takes no part in any search. See [Search mode](#search-mode). |
 
