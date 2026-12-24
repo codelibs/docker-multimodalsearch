@@ -339,11 +339,11 @@ ignores the setting and searches by keyword only.
 
 | `RANK_FUSION_MODE` | Behaviour |
 |---|---|
-| `legacy` (default) | Fess runs the BM25 and CLIP searchers and fuses their results itself, as this stack did on 15.10. Deprecated: Fess logs a WARN for it at start. |
-| `hybrid` | OpenSearch fuses the two in one `hybrid` query. Fess recommends it, but it **has not been verified with this stack**. |
+| `hybrid` (default) | OpenSearch fuses the BM25 and CLIP results in one `hybrid` query. |
+| `legacy` | Fess runs the BM25 and CLIP searchers and fuses their results itself, as this stack did on 15.10. Deprecated: Fess logs a WARN for it at start. |
 | `keyword` | Keyword search only: the CLIP searcher takes no part. Images are still embedded during the crawl. |
 
-The default stays `legacy` until `hybrid` is verified here. After changing the value, run
+After changing the value, run
 `docker compose up -d` to recreate `fess01`.
 
 ## When visual search does *not* run
@@ -449,7 +449,7 @@ Keys added or changed in this version:
 |---|---|---|
 | `FESS_VERSION` | `15.10.0` | **New.** Feeds `ghcr.io/codelibs/fess:${FESS_VERSION}-noble`. |
 | `OPENSEARCH_VERSION` | `3.10.1` | **New.** Feeds `ghcr.io/codelibs/fess-opensearch:${OPENSEARCH_VERSION}`. |
-| `RANK_FUSION_MODE` | `legacy` | **New** (Fess 15.11). See [Search mode](#search-mode). |
+| `RANK_FUSION_MODE` | `hybrid` | **New** (Fess 15.11). See [Search mode](#search-mode). |
 | `KNN_K` | `100` | **New.** Neighbours requested per shard (`content_chunker.search.knn.k`). |
 | `KNN_ENGINE` | `lucene` | **New.** kNN engine baked into the mapping; also checked by `init-fess-verify`. |
 | `THUMBNAIL_SIZE` | `512x512` | **New.** Rewritten into `generate-thumbnail` by `bin/setup.sh`. |

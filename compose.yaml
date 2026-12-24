@@ -138,14 +138,14 @@ services:
       # rank.fusion.searchers is intentionally left unset so the default (keyword)
       # and multi_modal (CLIP) searchers are combined by rank fusion.
       # rank.fusion.mode (Fess 15.11+, a fess_config key) turns the CLIP branch on. The
-      # default here is `legacy`: Fess fuses the two result lists itself, as this stack
-      # did on 15.10. `legacy` is deprecated, but `hybrid` (the search engine fuses)
-      # has not been verified with this stack. `keyword` turns the CLIP branch off.
+      # default here is `hybrid`: the search engine fuses the two result lists in one
+      # `hybrid` query. `legacy` (deprecated) has Fess fuse them itself, as this stack
+      # did on 15.10. `keyword` turns the CLIP branch off.
       FESS_JAVA_OPTS: >-
         -Xms${FESS_HEAP:-1g} -Xmx${FESS_HEAP:-1g}
         -Dfess.config.crawler.document.cache.enabled=false
         -Dfess.config.adaptive.load.control=0
-        -Dfess.config.rank.fusion.mode=${RANK_FUSION_MODE:-legacy}
+        -Dfess.config.rank.fusion.mode=${RANK_FUSION_MODE:-hybrid}
         -Dfess.config.query.facet.fields=label,host
         -Dfess.config.query.additional.api.response.fields=searcher
         -Dfess.config.paging.search.page.size=${SEARCH_PAGE_SIZE:-20}
