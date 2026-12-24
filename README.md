@@ -73,8 +73,9 @@ All five services run on a single Docker Compose network, `multimodal_net`:
   the `file://` dead-end.
 - **`fess01`** — Fess `15.10.0-noble` with the `fess-webapp-multimodal` plugin and the
   `mosaic` theme. Combines the `default` (BM25) and `multi_modal` (CLIP) searchers via
-  hybrid rank fusion — `rank.fusion.searchers` is intentionally left unset so neither
-  replaces the other. `fess01` waits for `clip_server` to be **healthy** (not merely
+  rank fusion — `rank.fusion.searchers` is intentionally left unset so neither
+  replaces the other. The fusion is performed by Fess (`rank.fusion.mode=legacy`, Fess
+  15.11 or later; see [Search mode](#search-mode)). `fess01` waits for `clip_server` to be **healthy** (not merely
   started), so on a cold boot it does not come up until the CLIP model has finished
   loading.
 - **`init-fess-verify`** — a one-shot Alpine container that waits for `fess01` to be
@@ -114,7 +115,7 @@ Fess has two `-D` config channels, and `content_chunker.*` uses only one of them
 
 | Channel | Reaches | Used here for |
 |---|---|---|
-| `-Dfess.config.<key>` | `fess_config.properties` overrides | `query.facet.fields`, `paging.search.page.size`, … |
+| `-Dfess.config.<key>` | `fess_config.properties` overrides | `rank.fusion.mode`, `query.facet.fields`, `paging.search.page.size`, … |
 | `-Dfess.system.<key>` | the `system.properties` channel (`FessProp#getSystemProperty`) | **every `content_chunker.* key`** |
 
 **`-Dfess.config.content_chunker.*` is silently ignored.** There is no warning; the
@@ -331,6 +332,20 @@ Either way, verify the plugin is live by checking that a search response carries
 plugin that fails to download does not stop Fess from starting: every container still
 reports healthy, and search quietly answers keyword-only.
 
+## Search mode
+
+`RANK_FUSION_MODE` in `.env` sets `rank.fusion.mode` (Fess 15.11 or later). An older Fess
+ignores the setting and searches by keyword only.
+
+| `RANK_FUSION_MODE` | Behaviour |
+|---|---|
+| `legacy` (default) | Fess runs the BM25 and CLIP searchers and fuses their results itself, as this stack did on 15.10. Deprecated: Fess logs a WARN for it at start. |
+| `hybrid` | OpenSearch fuses the two in one `hybrid` query. Fess recommends it, but it **has not been verified with this stack**. |
+| `keyword` | Keyword search only: the CLIP searcher takes no part. Images are still embedded during the crawl. |
+
+The default stays `legacy` until `hybrid` is verified here. After changing the value, run
+`docker compose up -d` to recreate `fess01`.
+
 ## When visual search does *not* run
 
 The vector branch is skipped, and the search silently degrades to keyword-only, in each
@@ -342,6 +357,7 @@ of these cases. All of them are expected behaviour, not bugs.
 | **The query contains search syntax a vector cannot carry** | A quoted phrase, an excluded word (`-word`, `NOT word`), a boosted word (`word^2`), a range or a regular expression on the text, `allintitle:` / `allinurl:`, a lone `*` or `?`, or an `OR` over a field condition such as `(cat label:x) OR dog`. Wildcard, prefix and fuzzy words (`sunse*`, `cat?`, `cat~`) and a plain `a OR b` between words are not in this list: they are embedded as typed. Verified: `"World Landmarks"` returns keyword hits only, and `sunse*` is answered by both searchers. |
 | **`start` at or past `rank.fusion.window_size` plus the `offset`** | Deep pagination. With the default window of `200`, pages that start before `200 + offset` are cut from one fused list and run the vector branch too; `offset` is the number the previous `/api/v2/search` response returned (the themes send it back), and without it the boundary is `200`. Later pages are answered by the keyword searcher alone. |
 | **The CLIP server is unreachable** | The search degrades to keyword-only rather than failing. Good for availability, easy to miss — check `searcher` in the response. |
+| **`RANK_FUSION_MODE=keyword`, or a Fess older than 15.11** | The CLIP searcher takes no part in any search. See [Search mode](#search-mode). |
 
 **Not a trigger: facet, label and filetype filters.** On stock 15.8 a `filetype:` term in
 the query *would* trip the query-syntax gate — core folds a facet click into the query
@@ -433,6 +449,7 @@ Keys added or changed in this version:
 |---|---|---|
 | `FESS_VERSION` | `15.10.0` | **New.** Feeds `ghcr.io/codelibs/fess:${FESS_VERSION}-noble`. |
 | `OPENSEARCH_VERSION` | `3.10.1` | **New.** Feeds `ghcr.io/codelibs/fess-opensearch:${OPENSEARCH_VERSION}`. |
+| `RANK_FUSION_MODE` | `legacy` | **New** (Fess 15.11). See [Search mode](#search-mode). |
 | `KNN_K` | `100` | **New.** Neighbours requested per shard (`content_chunker.search.knn.k`). |
 | `KNN_ENGINE` | `lucene` | **New.** kNN engine baked into the mapping; also checked by `init-fess-verify`. |
 | `THUMBNAIL_SIZE` | `512x512` | **New.** Rewritten into `generate-thumbnail` by `bin/setup.sh`. |
