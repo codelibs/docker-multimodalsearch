@@ -4,6 +4,10 @@ Notes for moving an existing stack to a newer release of this repository, newest
 
 ## Upgrading from 15.10 to 15.11
 
+The `main` branch of this repository now follows the in-development build of Fess 15.11.
+**To stay on Fess 15.10, use the `15.10.x` branch** (`git fetch && git checkout 15.10.x`).
+A snapshot build is not a release: back up the data before you move an existing environment to it.
+
 Fess 15.11 replaces `content_chunker.search.enabled` with `rank.fusion.mode`, and ignores the
 old setting. `compose.yaml` sets the new one through `RANK_FUSION_MODE`, whose default,
 `hybrid`, has OpenSearch fuse the BM25 and CLIP results, where Fess fused them itself on
@@ -11,8 +15,9 @@ old setting. `compose.yaml` sets the new one through `RANK_FUSION_MODE`, whose d
 
 - This `compose.yaml` needs Fess 15.11 and the plugin of the same line: an older image
   ignores `rank.fusion.mode` and searches by keyword only. `git pull` does not change your
-  `.env`, so set `FESS_VERSION`, `FESS_PLUGINS=fess-webapp-multimodal:<version>` and
-  `FESS_THEMES_REF` there to your 15.11 versions, or remove those lines.
+  `.env`, so set `FESS_VERSION=snapshot`,
+  `FESS_PLUGINS=fess-webapp-multimodal:15.11.0-SNAPSHOT` and `FESS_THEMES_REF=main` there, or
+  remove those lines.
 - If you added `content_chunker.search.enabled` to `data/fess/opt/fess/system.properties` or
   to your own compose file, remove it. To search by keyword only, set
   `RANK_FUSION_MODE=keyword`.
