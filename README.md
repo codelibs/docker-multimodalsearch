@@ -10,7 +10,7 @@ lightbox, per-result "Keyword / Visual / Blend" badges) instead of a classic res
 > **Read this first:**
 >
 > - This stack pins the `-noble` Fess image variant
->   (`ghcr.io/codelibs/fess:15.10.0-noble`), not the default Alpine image. Without it,
+>   (`ghcr.io/codelibs/fess:snapshot-noble`), not the default Alpine image. Without it,
 >   image/PDF/Office thumbnails silently fail to render and the gallery shows broken
 >   tiles. See [The `-noble` image](#the--noble-image).
 
@@ -24,7 +24,7 @@ All five services run on a single Docker Compose network, `multimodal_net`:
                             ┌─────────────────────────────┐
    browser ────────────────▶│ fess01                       │  http://localhost:8080
    (search UI, admin UI)    │ ghcr.io/codelibs/fess         │
-                            │ :15.10.0-noble                │
+                            │ :snapshot-noble                │
                             │ + fess-webapp-multimodal       │
                             │ + mosaic gallery theme         │
                             └──────┬────────────┬──────────┘
@@ -71,10 +71,11 @@ All five services run on a single Docker Compose network, `multimodal_net`:
   as `http://content/` on the internal network only, so Fess's crawler and thumbnail
   generator fetch real HTTP responses (thumbnails render properly) instead of hitting
   the `file://` dead-end.
-- **`fess01`** — Fess `15.10.0-noble` with the `fess-webapp-multimodal` plugin and the
+- **`fess01`** — Fess `snapshot-noble` with the `fess-webapp-multimodal` plugin and the
   `mosaic` theme. Combines the `default` (BM25) and `multi_modal` (CLIP) searchers via
-  hybrid rank fusion — `rank.fusion.searchers` is intentionally left unset so neither
-  replaces the other. `fess01` waits for `clip_server` to be **healthy** (not merely
+  rank fusion — `rank.fusion.searchers` is intentionally left unset so neither
+  replaces the other. The fusion is performed by OpenSearch (`rank.fusion.mode=hybrid`,
+  Fess 15.11 or later; see [Search mode](#search-mode)). `fess01` waits for `clip_server` to be **healthy** (not merely
   started), so on a cold boot it does not come up until the CLIP model has finished
   loading.
 - **`init-fess-verify`** — a one-shot Alpine container that waits for `fess01` to be
@@ -114,7 +115,7 @@ Fess has two `-D` config channels, and `content_chunker.*` uses only one of them
 
 | Channel | Reaches | Used here for |
 |---|---|---|
-| `-Dfess.config.<key>` | `fess_config.properties` overrides | `query.facet.fields`, `paging.search.page.size`, … |
+| `-Dfess.config.<key>` | `fess_config.properties` overrides | `rank.fusion.mode`, `query.facet.fields`, `paging.search.page.size`, … |
 | `-Dfess.system.<key>` | the `system.properties` channel (`FessProp#getSystemProperty`) | **every `content_chunker.* key`** |
 
 **`-Dfess.config.content_chunker.*` is silently ignored.** There is no warning; the
@@ -190,16 +191,16 @@ This host-side script is safe to re-run and:
   useful for theme development, or to pick up a branch that has not been merged yet.
 - Otherwise, it shallow-clones `FESS_THEMES_REPO` (default
   `https://github.com/codelibs/fess-themes.git`) at ref `FESS_THEMES_REF` (default
-  `15.10.x`) and copies `themes/${THEME_NAME}` from there.
+  `main`) and copies `themes/${THEME_NAME}` from there.
 
 This stack needs **mosaic 2.0.0 or later**. Mosaic 1.x quotes the query whenever a
 filter is active, which on 15.8 trips the core query-syntax gate and turns every
 filtered search keyword-only.
 
 Each released Fess line has a maintenance branch in `fess-themes`, and `main` follows
-the development line. The default, `15.10.x`, ships mosaic 15.10.x
-(`minFessVersion: 15.10`). When you pin another release, set `FESS_THEMES_REF` to its
-branch: `15.9.x` for a Fess 15.9 stack (mosaic 15.9.x, `minFessVersion: 15.9`).
+the development line. The default, `main`, matches the development build that this
+branch runs. When you pin a release, set `FESS_THEMES_REF` to its
+branch: `15.10.x` for a Fess 15.10 stack (mosaic 15.10.x, `minFessVersion: 15.10`).
 `fess-themes` has no per-version tags,
 so to pin the build this stack was released with on 15.8 (mosaic 2.0.0), check out
 `fess-themes` at commit `ce1e5ca` and point `FESS_THEMES_DIR` at that checkout.
@@ -295,16 +296,15 @@ docker compose down
 
 ## Installing the plugin
 
-`FESS_PLUGINS` (default `fess-webapp-multimodal:15.10.0`) is installed by the Fess image
+`FESS_PLUGINS` (default `fess-webapp-multimodal:15.11.0-SNAPSHOT`) is installed by the Fess image
 at startup from `https://maven.codelibs.org`: the release repository for a release
 version, the snapshot repository for a `-SNAPSHOT` version. Keep the plugin version in
 step with `FESS_VERSION`.
 
-**Trying the development build.** The defaults pin the release
-(`FESS_VERSION=15.10.0`, `FESS_PLUGINS=fess-webapp-multimodal:15.10.0`). To run the
-unreleased build, set `FESS_VERSION=snapshot`,
-`FESS_PLUGINS=fess-webapp-multimodal:<next version>-SNAPSHOT` and `FESS_THEMES_REF=main`
-(and `FESS_IMAGE`, if you set it).
+**Development build.** The defaults follow the unreleased 15.11 build
+(`FESS_VERSION=snapshot`, `FESS_PLUGINS=fess-webapp-multimodal:15.11.0-SNAPSHOT`,
+`FESS_THEMES_REF=main`). For the Fess 15.10 release, check out the `15.10.x` branch of
+this repository.
 
 To run a locally built jar instead:
 
@@ -331,6 +331,20 @@ Either way, verify the plugin is live by checking that a search response carries
 plugin that fails to download does not stop Fess from starting: every container still
 reports healthy, and search quietly answers keyword-only.
 
+## Search mode
+
+`RANK_FUSION_MODE` in `.env` sets `rank.fusion.mode` (Fess 15.11 or later). An older Fess
+ignores the setting and searches by keyword only.
+
+| `RANK_FUSION_MODE` | Behaviour |
+|---|---|
+| `hybrid` (default) | OpenSearch fuses the BM25 and CLIP results in one `hybrid` query. |
+| `legacy` | Fess runs the BM25 and CLIP searchers and fuses their results itself, as this stack did on 15.10. Deprecated: Fess logs a WARN for it at start. |
+| `keyword` | Keyword search only: the CLIP searcher takes no part. Images are still embedded during the crawl. |
+
+After changing the value, run
+`docker compose up -d` to recreate `fess01`.
+
 ## When visual search does *not* run
 
 The vector branch is skipped, and the search silently degrades to keyword-only, in each
@@ -340,8 +354,9 @@ of these cases. All of them are expected behaviour, not bugs.
 |---|---|
 | **`sort=` is specified** | The kNN branch is score-ordered and cannot be re-ordered; interleaving score-ordered hits into a sorted list would make the order meaningless. Core appends `sort:<field>` to the query string, which both gates then reject. Verified: `q=red car&sort=last_modified.desc` returns `searcher: ["default"]` only. |
 | **The query contains search syntax a vector cannot carry** | A quoted phrase, an excluded word (`-word`, `NOT word`), a boosted word (`word^2`), a range or a regular expression on the text, `allintitle:` / `allinurl:`, a lone `*` or `?`, or an `OR` over a field condition such as `(cat label:x) OR dog`. Wildcard, prefix and fuzzy words (`sunse*`, `cat?`, `cat~`) and a plain `a OR b` between words are not in this list: they are embedded as typed. Verified: `"World Landmarks"` returns keyword hits only, and `sunse*` is answered by both searchers. |
-| **`start` at or past `rank.fusion.window_size` plus the `offset`** | Deep pagination. With the default window of `200`, pages that start before `200 + offset` are cut from one fused list and run the vector branch too; `offset` is the number the previous `/api/v2/search` response returned (the themes send it back), and without it the boundary is `200`. Later pages are answered by the keyword searcher alone. |
+| **`start` at or past `rank.fusion.window_size` plus the `offset`** (`legacy` mode only) | Deep pagination. With the default window of `200`, pages that start before `200 + offset` are cut from one fused list and run the vector branch too; `offset` is the number the previous `/api/v2/search` response returned (the themes send it back), and without it the boundary is `200`. Later pages are answered by the keyword searcher alone. In `hybrid` mode, a page that starts at or past `rank.fusion.pagination_depth` (default `1000`) is refused like a page past the result window. |
 | **The CLIP server is unreachable** | The search degrades to keyword-only rather than failing. Good for availability, easy to miss — check `searcher` in the response. |
+| **`RANK_FUSION_MODE=keyword`, or a Fess older than 15.11** | The CLIP searcher takes no part in any search. See [Search mode](#search-mode). |
 
 **Not a trigger: facet, label and filetype filters.** On stock 15.8 a `filetype:` term in
 the query *would* trip the query-syntax gate — core folds a facet click into the query
@@ -375,10 +390,10 @@ Fess 15.8 ships a scheduled job named **Content Chunk Vector Indexer**
 This stack pins:
 
 ```
-FESS_IMAGE=ghcr.io/codelibs/fess:15.10.0-noble
+FESS_IMAGE=ghcr.io/codelibs/fess:snapshot-noble
 ```
 
-The **default (Alpine-based) `ghcr.io/codelibs/fess:15.10.0` image ships no ImageMagick,
+The **default (Alpine-based) `ghcr.io/codelibs/fess:snapshot` image ships no ImageMagick,
 poppler, or unoconv/LibreOffice**. Without that tooling, Fess can still generate HTML
 thumbnails, but image, PDF, and Office document thumbnails silently fail to render — the
 gallery would show blank/broken tiles for most of the demo corpus. The `-noble` (Ubuntu
@@ -431,14 +446,15 @@ Keys added or changed in this version:
 
 | Key | Default | Notes |
 |---|---|---|
-| `FESS_VERSION` | `15.10.0` | **New.** Feeds `ghcr.io/codelibs/fess:${FESS_VERSION}-noble`. |
+| `FESS_VERSION` | `snapshot` | **New.** Feeds `ghcr.io/codelibs/fess:${FESS_VERSION}-noble`. |
 | `OPENSEARCH_VERSION` | `3.10.1` | **New.** Feeds `ghcr.io/codelibs/fess-opensearch:${OPENSEARCH_VERSION}`. |
+| `RANK_FUSION_MODE` | `hybrid` | **New** (Fess 15.11). See [Search mode](#search-mode). |
 | `KNN_K` | `100` | **New.** Neighbours requested per shard (`content_chunker.search.knn.k`). |
 | `KNN_ENGINE` | `lucene` | **New.** kNN engine baked into the mapping; also checked by `init-fess-verify`. |
 | `THUMBNAIL_SIZE` | `512x512` | **New.** Rewritten into `generate-thumbnail` by `bin/setup.sh`. |
 | `CHUNK_SETUP_MAX_WAIT` | `300` | **New.** Seconds `init-fess-verify` waits for the mapping. Replaces `MAX_WAIT`. |
 | `CLIP_MIN_COSINE` | `0.12` | **Renamed** from `CLIP_MIN_SCORE` (`0.56`). Units changed — see [UPGRADING.md](UPGRADING.md#clip_min_cosine-the-units-changed). |
-| `FESS_PLUGINS` | `fess-webapp-multimodal:15.10.0` | Was `…:15.7.x`. See [Installing the plugin](#installing-the-plugin). |
+| `FESS_PLUGINS` | `fess-webapp-multimodal:15.11.0-SNAPSHOT` | Was `…:15.7.x`. See [Installing the plugin](#installing-the-plugin). |
 | `MAX_WAIT` | — | **Removed.** Superseded by `CHUNK_SETUP_MAX_WAIT`. |
 
 Unchanged and still used: `FESS_IMAGE`, `OPENSEARCH_IMAGE`, `NGINX_IMAGE`,

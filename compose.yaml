@@ -105,7 +105,7 @@ services:
     # The -noble variant is REQUIRED: it carries imagemagick/unoconv/poppler-utils,
     # which generate-thumbnail needs. The default alpine image has none of them and
     # the gallery grid would render without a single thumbnail.
-    image: ${FESS_IMAGE:-ghcr.io/codelibs/fess:${FESS_VERSION:-15.10.0}-noble}
+    image: ${FESS_IMAGE:-ghcr.io/codelibs/fess:${FESS_VERSION:-snapshot}-noble}
     container_name: fess01
     restart: always
     ports:
@@ -124,7 +124,7 @@ services:
       # resolves to ".../dictionaryar/protwords.txt" and OpenSearch analyzer creation
       # (SuggestHelper) fails with "keywords_path: file not readable".
       FESS_DICTIONARY_PATH: "/usr/share/opensearch/config/dictionary/"
-      FESS_PLUGINS: "${FESS_PLUGINS-fess-webapp-multimodal:15.10.0}"
+      FESS_PLUGINS: "${FESS_PLUGINS-fess-webapp-multimodal:15.11.0-SNAPSHOT}"
       # Two config channels are in play here:
       #   -Dfess.config.*  -> fess_config.properties overrides
       #   -Dfess.system.*  -> system.properties channel (FessProp#getSystemProperty).
@@ -136,11 +136,16 @@ services:
       # No job.system.property.filter.pattern is needed: ExecJob forwards the
       # fess.system.* prefix to crawler/thumbnail child processes automatically.
       # rank.fusion.searchers is intentionally left unset so the default (keyword)
-      # and multi_modal (CLIP) searchers are combined via hybrid rank fusion.
+      # and multi_modal (CLIP) searchers are combined by rank fusion.
+      # rank.fusion.mode (Fess 15.11+, a fess_config key) turns the CLIP branch on. The
+      # default here is `hybrid`: the search engine fuses the two result lists in one
+      # `hybrid` query. `legacy` (deprecated) has Fess fuse them itself, as this stack
+      # did on 15.10. `keyword` turns the CLIP branch off.
       FESS_JAVA_OPTS: >-
         -Xms${FESS_HEAP:-1g} -Xmx${FESS_HEAP:-1g}
         -Dfess.config.crawler.document.cache.enabled=false
         -Dfess.config.adaptive.load.control=0
+        -Dfess.config.rank.fusion.mode=${RANK_FUSION_MODE:-hybrid}
         -Dfess.config.query.facet.fields=label,host
         -Dfess.config.query.additional.api.response.fields=searcher
         -Dfess.config.paging.search.page.size=${SEARCH_PAGE_SIZE:-20}
@@ -148,7 +153,6 @@ services:
         -Dfess.config.thumbnail.html.image.thumbnail.width=${THUMBNAIL_PX:-512}
         -Dfess.config.thumbnail.html.image.thumbnail.height=${THUMBNAIL_PX:-512}
         -Dfess.system.content_chunker.enabled=true
-        -Dfess.system.content_chunker.search.enabled=true
         -Dfess.system.content_chunker.embedding.name=clip
         -Dfess.system.content_chunker.embedding.dimension=${MULTIMODAL_DIMENSION:-512}
         -Dfess.system.content_chunker.embedding.clip.api.url=http://clip_server:51000
