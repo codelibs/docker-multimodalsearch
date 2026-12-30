@@ -604,7 +604,7 @@ template by file name.
   security disabled). It's reachable from other containers on `multimodal_net` as
   `http://search01:9200`.
 - **The theme doesn't change after re-running `bin/setup.sh`.** Fess's
-  `StaticThemeResponder` caches the theme's bytes in memory; a resync alone doesn't
+  `ThemeResponder` caches the theme's bytes in memory; a resync alone doesn't
   invalidate that cache. Restart `fess01` after syncing a new/updated theme:
   ```sh
   docker compose restart fess01
