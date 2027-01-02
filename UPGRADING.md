@@ -23,6 +23,12 @@ old setting. `compose.yaml` sets the new one through `RANK_FUSION_MODE`, whose d
   `RANK_FUSION_MODE=keyword`.
 - To keep the 15.10 way of fusing, set `RANK_FUSION_MODE=legacy`. It is deprecated, and Fess
   logs a WARN for it at start: see [Search mode](README.md#search-mode).
+- Fess 15.11 lets an `admin` user whose password is still `admin` do nothing but change it:
+  after you sign in with it, set a new password to reach the admin screens and `/api/v2`.
+  A script that signs in with `admin` fails until the password is changed. Access tokens
+  are not affected.
+- The CLIP server now uses one torch thread per request (`CLIP_NUM_THREADS`, default `1`),
+  which `docker compose up -d` applies.
 
 ## Upgrading from 15.9 to 15.10
 

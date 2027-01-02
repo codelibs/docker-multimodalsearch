@@ -66,7 +66,10 @@ All five services run on a single Docker Compose network, `multimodal_net`:
   `http://clip_server:51000`. The model is MIT-licensed. First boot downloads ~1.6 GB
   into `./data/clip_server/cache` and requires network access at runtime. It runs as a
   non-root user whose UID/GID default to `1000` and are set to the host user by
-  `bin/setup.sh` (overridable via `CLIP_UID`/`CLIP_GID` in `.env`).
+  `bin/setup.sh` (overridable via `CLIP_UID`/`CLIP_GID` in `.env`). Each request uses one
+  torch thread (`CLIP_NUM_THREADS`), so that concurrent searches do not contend for the
+  CPU; a search whose embedding takes longer than `rank.fusion.timeout` (10 seconds)
+  returns keyword results only.
 - **`content`** — a tiny `nginx:alpine` server exposing `./data/content` (read-only)
   as `http://content/` on the internal network only, so Fess's crawler and thumbnail
   generator fetch real HTTP responses (thumbnails render properly) instead of hitting
@@ -193,9 +196,8 @@ This host-side script is safe to re-run and:
   `https://github.com/codelibs/fess-themes.git`) at ref `FESS_THEMES_REF` (default
   `main`) and copies `themes/${THEME_NAME}` from there.
 
-This stack needs **mosaic 2.0.0 or later**. Mosaic 1.x quotes the query whenever a
-filter is active, which on 15.8 trips the core query-syntax gate and turns every
-filtered search keyword-only.
+Use the mosaic of the same Fess line as the image: a theme's version starts with the
+Fess version it targets, such as 15.11.x for Fess 15.11.
 
 Each released Fess line has a maintenance branch in `fess-themes`, and `main` follows
 the development line. The default, `main`, matches the development build that this

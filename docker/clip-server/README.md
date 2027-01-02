@@ -13,6 +13,9 @@ Drop-in replacement for jinaai/clip-server. Emulates `POST /post`:
 - `CLIP_DEVICE` (`cpu` | `cuda` | `auto`)
 - `CLIP_MAX_IMAGE_PIXELS` (default `64000000`; Pillow decode cap for untrusted
   images — oversized / decompression-bomb inputs are rejected with HTTP 400)
+- `OMP_NUM_THREADS` (torch threads per request; `compose.yaml` sets `1` from
+  `CLIP_NUM_THREADS`). Requests run in parallel, and with more than one thread each
+  they contend for the CPU.
 
 First boot downloads the model (~1.6 GB) into `HF_HOME` (bind-mounted to
 `./data/clip_server/cache`); it requires network access at runtime, not build time.

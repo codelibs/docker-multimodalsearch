@@ -59,6 +59,9 @@ services:
       MULTIMODAL_DIMENSION: ${MULTIMODAL_DIMENSION:-512}
       CLIP_DEVICE: ${CLIP_DEVICE:-cpu}
       CLIP_MAX_IMAGE_PIXELS: ${CLIP_MAX_IMAGE_PIXELS:-64000000}
+      # torch threads per request. Requests run in parallel, and with more than one
+      # thread each they contend for the CPU and concurrent searches slow down badly.
+      OMP_NUM_THREADS: ${CLIP_NUM_THREADS:-1}
       HF_HOME: /cache/huggingface
     volumes:
       - ./data/clip_server/cache:/cache
@@ -125,6 +128,9 @@ services:
       # (SuggestHelper) fails with "keywords_path: file not readable".
       FESS_DICTIONARY_PATH: "/usr/share/opensearch/config/dictionary/"
       FESS_PLUGINS: "${FESS_PLUGINS-fess-webapp-multimodal:15.11.0-SNAPSHOT}"
+      # Password of the admin user when it is created on the first start. An environment
+      # variable rather than a -D option, which Fess warns about.
+      FESS_CONFIG_INDEX_USER_INITIAL_PASSWORD: "${FESS_ADMIN_PASSWORD:-admin}"
       # Two config channels are in play here:
       #   -Dfess.config.*  -> fess_config.properties overrides
       #   -Dfess.system.*  -> system.properties channel (FessProp#getSystemProperty).
@@ -149,7 +155,6 @@ services:
         -Dfess.config.query.facet.fields=label,host
         -Dfess.config.query.additional.api.response.fields=searcher
         -Dfess.config.paging.search.page.size=${SEARCH_PAGE_SIZE:-20}
-        -Dfess.config.index.user.initial_password=${FESS_ADMIN_PASSWORD:-admin}
         -Dfess.config.thumbnail.html.image.thumbnail.width=${THUMBNAIL_PX:-512}
         -Dfess.config.thumbnail.html.image.thumbnail.height=${THUMBNAIL_PX:-512}
         -Dfess.system.content_chunker.enabled=true
